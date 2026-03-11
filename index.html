@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+        <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+        
+        <style>
+            html, body, #map {
+                width: 100%; height: 100%; padding: 0; margin: 0;
+                background: #0a0a0b; font-family: 'Inter', sans-serif;
+                overflow: hidden;
+            }
+
+            /* --- LOGIN OVERLAY --- */
+            #login-overlay {
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: radial-gradient(circle, #001f3f 0%, #050505 100%);
+                z-index: 9999; display: flex; align-items: center; justify-content: center;
+                flex-direction: column; transition: opacity 0.5s ease;
+            }
+
+            .login-box {
+                background: rgba(255, 255, 255, 0.05);
+                padding: 40px; border-radius: 15px; border: 1px solid #007bff;
+                box-shadow: 0 0 30px rgba(0, 123, 255, 0.3);
+                width: 320px; text-align: center; backdrop-filter: blur(10px);
+            }
+
+            .login-box img { height: 70px; margin-bottom: 20px; background: white; padding: 5px; border-radius: 8px; }
+            .login-box h2 { color: white; font-family: 'Archivo Black', sans-serif; margin-bottom: 25px; font-size: 22px; letter-spacing: 2px; }
+            
+            .login-input {
+                width: 100%; padding: 12px; margin-bottom: 15px;
+                background: rgba(0,0,0,0.5); border: 1px solid #333;
+                border-radius: 6px; color: white; outline: none; box-sizing: border-box;
+            }
+            .login-input:focus { border-color: #007bff; }
+
+            /* --- MAIN UI --- */
+            .header-bar {
+                position: absolute; top: 0; left: 0; width: 100%;
+                height: 75px; background: linear-gradient(90deg, #001f3f 0%, #003366 100%);
+                backdrop-filter: blur(10px); color: white;
+                display: flex; align-items: center; padding: 0 25px;
+                z-index: 1100; box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+                border-bottom: 3px solid #007bff; box-sizing: border-box;
+            }
+
+            .header-bar img { height: 55px; margin-right: 20px; background: white; padding: 4px; border-radius: 6px; }
+            .header-bar h1 { margin: 0; font-family: 'Archivo Black', sans-serif; font-size: 26px; text-transform: uppercase; letter-spacing: 3px; text-shadow: 2px 2px 0px #007bff; }
+
+            .sidebar {
+                position: absolute; top: 75px; right: 0; width: 340px;
+                height: calc(100% - 75px); background: rgba(15, 17, 20, 0.95);
+                backdrop-filter: blur(20px); color: #e0e0e0;
+                z-index: 1000; padding: 25px; box-sizing: border-box;
+                border-left: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column;
+            }
+
+            .sidebar-content { flex-grow: 1; overflow-y: auto; }
+            .section-title { font-size: 11px; color: #007bff; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; font-weight: 800; }
+            .search-box { width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid #333; color: white; border-radius: 8px; margin-bottom: 12px; outline: none; box-sizing: border-box; }
+            
+            .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; font-size: 11px; }
+            .btn-blue { background: #007bff; color: white; }
+            .btn-blue:hover { background: #0056b3; }
+            .btn-green { background: #28a745; color: white; margin-top: 10px; }
+            .btn-green:hover { background: #218838; }
+            .btn-red { background: rgba(220, 53, 69, 0.1); color: #ff4d4d; border: 1px solid #dc3545; }
+
+            .info-card { background: rgba(0, 123, 255, 0.05); padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid rgba(0, 123, 255, 0.2); }
+            .info-item { margin-bottom: 15px; }
+            .info-label { color: #888; font-size: 10px; text-transform: uppercase; margin-bottom: 4px; }
+            .info-value { color: #00d4ff; font-weight: 800; font-size: 18px; line-height: 1.3; }
+
+            .sidebar-footer { padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; font-size: 10px; color: #777; letter-spacing: 1px; }
+            .sidebar-footer strong { color: #007bff; text-transform: uppercase; }
+
+            .lot-label { background: transparent; border: none; box-shadow: none; color: white; font-weight: bold; text-shadow: 1px 1px 2px black; font-size: 10px; pointer-events: none; }
+            #map { margin-right: 340px; height: calc(100vh - 75px); margin-top: 75px; }
+
+            @media (max-width: 768px) {
+                .sidebar { width: 100%; height: 45%; top: auto; bottom: 0; border-left: none; }
+                #map { margin-right: 0; height: 55vh; }
+            }
+        </style>
+        <title>SAAHTHS MAP</title>
+    </head>
+    <body>
+
+        <div id="login-overlay">
+            <div class="login-box">
+                <img src="POLI LOGO.png" alt="LOGO">
+                <h2>LOG MASUK</h2>
+                <input type="text" id="userId" class="login-input" placeholder="ID Pengguna">
+                <input type="password" id="userPass" class="login-input" placeholder="Kata Laluan">
+                <button class="btn btn-blue" onclick="checkLogin()">MASUK</button>
+                <p id="error-msg" style="color: #ff4d4d; font-size: 12px; display: none; margin-top: 10px;">ID atau Kata Laluan Salah!</p>
+                <a href="#" onclick="alert('Sila hubungi SAAHTHANAAH NARESH untuk set semula kata laluan.')" style="color: #888; font-size: 10px; text-decoration: none; margin-top: 15px; display: block;">Lupa Kata Laluan?</a>
+            </div>
+        </div>
+
+        <div class="header-bar">
+            <img src="POLI LOGO.png" alt="LOGO">
+            <h1>SAAHTHS MAP</h1>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <div class="section-title"><i class="fas fa-info-circle"></i> Butiran Lot</div>
+                <input type="text" id="lotSearch" class="search-box" placeholder="Masukkan No. Lot...">
+                <button class="btn btn-blue" onclick="searchLot()"><i class="fas fa-search"></i> Cari Lot</button>
+                <button class="btn btn-red" onclick="resetMap()"><i class="fas fa-sync-alt"></i> Reset Peta</button>
+
+                <div class="info-card">
+                    <div class="info-item">
+                        <div class="info-label">Nama Pemilik</div>
+                        <div id="display-owner" class="info-value">Sila Pilih Lot</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">No. Lot</div>
+                        <div id="display-lot" class="info-value">-</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Luas Kawasan</div>
+                        <div id="display-area" class="info-value">0.00 m²</div>
+                    </div>
+                </div>
+                <button id="downloadBtn" class="btn btn-green" onclick="downloadLotInfo()" style="display: none;">
+                    <i class="fas fa-file-download" style="margin-right: 8px;"></i> Muat Turun Data
+                </button>
+            </div>
+            
+            <button class="btn" style="background: transparent; color: #555; border: 1px solid #333; margin-bottom: 20px;" onclick="location.reload()">
+                <i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i> LOG KELUAR
+            </button>
+
+            <div class="sidebar-footer">
+                &copy; 2026 SAAHTHS MAP. All Rights Reserved.<br>
+                Developed by <strong>SAAAHTHANAAH NARESH</strong>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script src="data/LOTFINAL_0.js"></script>
+        
+        <script>
+            // --- LOGIN SYSTEM ---
+            function checkLogin() {
+                const id = document.getElementById('userId').value;
+                const pass = document.getElementById('userPass').value;
+                const error = document.getElementById('error-msg');
+
+                if (id === "1" && pass === "MYadmin123") {
+                    const overlay = document.getElementById('login-overlay');
+                    overlay.style.opacity = "0";
+                    setTimeout(() => { overlay.style.display = "none"; }, 500);
+                } else {
+                    error.style.display = "block";
+                }
+            }
+
+            document.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') { checkLogin(); }
+            });
+
+            // --- DATABASE ---
+            const ownerDatabase = {
+                "11462": "AIN NURLYDIA BINTI MOHD ZUBIR", "11463": "AISYAH BINTI MOHD NAJMI", "11464": "NUR MAISARAH BINTI MOHD NASIR",
+                "11465": "SAID AIMAN SYAFIQ BIN ABDULLAH", "11466": "NUR DHIYA DURRANI BINTI MOHD TARMIZI", "11467": "MUHAMAD FARIS DARWISY BIN FAHAIZUL ANUAR",
+                "11468": "MUHAMMAD FARIZUL AZUAN BIN YUSOF", "11469": "NUR DHIA ARWIENA BINTI ABDUL AZIZ", "11470": "MOHAMAD SYAFIQ BIN MOHD JUDDA",
+                "11471": "NORUL DANIAL AFIQ BIN NORUL FIKRI", "11472": "ADAM HAKIMI BIN SALEHUDDIN", "11473": "QURRATU AIN ZAHIRAH BINTI MOHD.NAASSHUKRI",
+                "11474": "MUHAMMAD HAZIQ IKHWAN BIN AHMAD HAIRUL", "11475": "IMAN HAKIMI BIN AMRAN", "11476": "MUHAMMAD DANISH ASYRAAF BIN SAIFURAZURA",
+                "11477": "REUVINA A/P SANTHANASAMY", "11478": "KIIRTNANAA A/P MUTHUKUMAR", "11479": "NUR AFIFAH BINTI YAAKUB",
+                "11480": "FELICITY ANNE A/P JOHNSON", "11481": "HAIQAL BIN AZRI", "11482": "MUHAMMAD IMAN DANIEL BIN MOHD ALWI",
+                "11483": "FIRHAN BIN ISA", "11484": "NUR SAIDATUL SHAHIDA BINTI MOHD AZANG", "11485": "NURUL FARHANIM BINTI JUMARI",
+                "11486": "SITI NORSAHIRA BINTI OTHMAN", "11487": "NURUL SYAIRAH BINTI AHMAD SHAMSUDIN", "11488": "SITI NUR HIDAYAH BINTI NAZRI",
+                "11489": "NURUL ALIA BINTI AHMAD ROHAIZAD", "11490": "NURUL ATHIRAH BINTI AHMAD ROHAIZAD", "11491": "NURUL SYAFIQAH BINTI MD FARIZAN",
+                "11492": "AJUSHIRAH AZIRAH BINTI SAHININ", "11493": "NURNABIHAH HUSNA BINTI MOHD WAZIR", "11494": "NUR SYAIDATUL UMAIRA BINTI MD ZAINUDIN",
+                "11495": "FARIZAN BINTI MUHAMMAD AMIN YEAP", "11496": "AHMAD AZHAN FIKRI BIN AZMI", "11497": "AHMAD FALAH SOLIHIN BIN AHMAD AFAMI",
+                "11498": "AMAR HAFIZUDDIN BIN ABDUL RAZAK", "11499": "MUHAMMAD FARHAN NAIM BIN FAUZI", "11500": "MUHAMMAD FAHMI BIN AZAHAL",
+                "11501": "MOHAMAD FAIRUS BIN ZULKIFLI", "11502": "MUHAMMAD ALI HASHIMI BIN SHUHAIMI", "11503": "NOR AZWALIZA BINTI MOHD ADNAN",
+                "11504": "AINUN NAZURAH BINTI KHAIRIL", "11505": "NUR QASIH QHALISYA BINTI SAMSULNIZAM", "11506": "NUR EMILDA DAYANA BINTI ABU BAKAR",
+                "11507": "MUHAMMAD HIRFAN BIN ABU NAIN", "11508": "AHMAD SYAKIR RAZI BIN MOHD AMIR", "11509": "YOGA ROOBINI A/P SARKUNAN",
+                "11510": "IFFA QURAISYA BINTI MOHD NAWI", "11511": "FARAH DAYANA IZRIN BINTI MOHAMAD ZAHARIN", "11512": "FAHMI HAFIZY BIN MD IZAMKHIR",
+                "11513": "MUHAMAD AZRI AMIN BIN MAT ROF", "11514": "AHMAD AMMER HARITH BIN IBRAHIM", "11515": "IKHSAN BIN ABDUL JALIL",
+                "11516": "MUHAMMAD AMIR SYAHIR BIN MOHD ZAIDI", "11517": "NOR SYAZWANI BINTI KAMARUDDIN", "11518": "FATIN NABILA ESHA BINTI MAT SAAD",
+                "11519": "NORHANANI BINTI ABDUL RAZAK", "11520": "NUR SYAFIERA NAJWA BINTI MOHD FAIZAL", "11521": "IZZYANI BINTI ZAINUDDIN",
+                "11522": "MOHAMAD HAZIQ BIN BAHARUDIN", "11523": "ELLYSHA ADILAH BINTI TIRUS", "11524": "NOOR SHAHIRAH BT ZAKARIA",
+                "11525": "ATHIRAH BINTI MOHAMAD AMIR", "11526": "MUHAMMAD HYRICK NOURFAL BIN MOHAMAD ISWADI", "11527": "SITI NUR DAMIA BINTI DAHALAN",
+                "11528": "MUHAMMAD ALI HAKIMIE BIN MOHD ZUKERI", "11529": "MUHAMMAD SYAHMI BIN ZAINUDDIN", "11530": "MOHAMAD SHAMIL HAZIM BIN CHE HASHIM",
+                "11531": "AINUN FARHANA BINTI ZAMZURI", "11532": "NUR RAZZIMAH BINTI MOHD NADZRI", "11533": "AMIRA ADILA BINTI KHAZHIROM",
+                "11534": "NUR NAJWA BINTI KHAIRUL ZUHAIRI", "11535": "NURUL NAJWA BINTI MOHD YAZID", "11536": "NUR SYAFIQAH BINTI RUSLEE",
+                "11537": "AIZAL SHAFIQ BIN SHAHRIL AZWA", "11538": "MUHAMMAD FARIS BIN YUSOF BAKTI", "11539": "MUHAMMAD LUQMAN IEMAN BIN LIAS",
+                "11540": "MOHAMAD SHAFIQ BIN TAHA AHJLI", "11541": "SANG JIA WEN", "11542": "NURUL HAMIZAH BINTI ZAMBRI",
+                "11543": "NUR AINA NADIAH BINTI AHMAD", "11544": "NUR ILYA IZATIE BINTI ABDUL HADI", "11554": "MUHAMMAD FARIS BIN KAMARUZAMAN",
+                "11555": "NURUL IZZATI BINTI ZULKIPLI", "11556": "MOHAMAD SYARMIL RAFIQ BIN MOHD ARIS", "11557": "DAMIA NUR IRDINA BINTI FAUZI",
+                "11558": "MUHAMMAD AZRUL AIDIL BIN MAT ARIS", "11559": "NUR IZZAH NAZURAH BINTI AZNAN", "11560": "ALIA NADHIRAH BINTI ABDUL RAHIM",
+                "11561": "AHMAD KHAIRUNNAZMI BIN ABDUL MAJIS", "11562": "AINUN NAYLIANA BINTI KHAIRIL", "11563": "VARSHNI NAIDU A/P THIYAGARAJULOO NAIDU",
+                "11564": "MUHAMMAD SYAHMI IKMAL BIN M AMRRAN", "11565": "DANIAL AIMAN TAN BIN REDHWAN TAN", "11566": "MOHAMAD DANISH HAKIMI BIN AZMI",
+                "11567": "SHAIKH AQIL WAQIUDDIN BIN MOHAMMAD 'AKASHAH", "11568": "MOHAMAD YUSRI BIN MOHAMED", "11569": "ALYA KHALEEDA BINTI ADZAHAR",
+                "11570": "NUR FATIHAH NASUTION BINTI ABD MANAN", "11571": "NOR AMIRAH BINTI HABIB", "11572": "PAUL RAJ A/L SOLAI",
+                "11573": "NUR AISHAHAZA BINTI DAHALAN", "11574": "MUHAMAD FARIS BIN MOHD ZAMBERI", "11575": "MUHAMAD IQBAL BIN SAFIAN",
+                "11576": "MOHAMAD AIMAN NA'EM BIN ABDUL AZIZ", "11591": "ANNABELLE LOW XIN HWE", "11592": "FIKRI BIN ZULKAPLI",
+                "11593": "RAJA NURIN SOFEA BINTI RAJA AZMIL SHAHRIL", "11594": "MUHAMMAD NAZEEF ZAHIER BIN ZAHARUDDIN", "11595": "TARANEE A/P BALAN",
+                "11596": "MUHAMMAD NUR IZAD BIN ARMAN", "11597": "NUR AINA AQILAH BINTI AMIR", "11598": "AMIR DANIAL BIN JANUDIN",
+                "11599": "MUHAMMAD FAID HILMAN BIN FAIZUL AZLAN", "11600": "NURAZILA BINTI JAAFAR", "11601": "HO SENG ONN",
+                "11602": "HARITH HILMAN BIN ABDUL RAZAK", "11603": "SARAH NURADLIN DANIA BINTI ABDUL HADI", "11604": "MUHAMAD AFIQ DANISH BIN MOHD AZNI",
+                "11605": "SAARVANESH NAIR KESAVAN", "11606": "MUHAMMAD DANISH ISKANDAR BIN ALI", "11607": "NUR 'AINAA NABIHAH BINTI MOHD TAIB",
+                "11608": "MUHAMMAD EIZHAN HAZIQ BIN ZULKIFLI", "11609": "IZ'AAN SAFIY BIN IZAMERI", "11622": "MOHAMMAD ZIKRIIZZAT BIN MOHMAD ASRI",
+                "11623": "MOHAMAD SYAWAL BIN KAHAR", "11624": "MOHAMMAD LUQMAN HAKIM BIN HERY", "11625": "NUR LYANA BINTI NORAZAM",
+                "11626": "NUR FITRI AIN BINTI MOHD IDIL ADZHAR", "11627": "SAFAR MOHAMMAD BIN MOHAMED NAZARDEEN", "11628": "ADHAM HILMI BIN AMER HAFIZI",
+                "11629": "SHALINI A/P MATHURAVIRAN", "11630": "MUHAMMAD HAKIMMI BIN KASNI", "11631": "MUHAMMAD ANAS WAFI BIN MOHAMAD AIZAN",
+                "11632": "MOHAMAD FARID IZWAN BIN NOR AZIZOL HAMDAN", "11633": "LIM HUI ZHI", "11634": "MEOR LUQMAN BIN MEOR AZMAN",
+                "11635": "SYAFIQA AYUNEI BINTI MOHD ZUKI", "11636": "RASHDAN HADI BIN AZIZI", "11637": "MOHAMAD SYAWAL BIN KAHAR",
+                "11638": "MUHAMAD FAEZ HAKIM BIN ANWAR KHILMI", "11639": "INSHIRAH HUDA BINTI MOHD NAJIBMUDDIN", "11652": "NURNATASYA SOFEA BINTI MOHD ZAILANI",
+                "11653": "NUR LIYANA FARZANA BINTI NOOR AFIFUDDIN", "11654": "WAN MOHAMAD FIRDAUS BIN WAN SHAHRULMIZAN", "11655": "NURUL ILYANA BINTI NAHARUDDIN",
+                "11656": "IMMANUEL A/L ALEXANDER", "11657": "RABI'ATUL' ADAWIYAH BINTI AZEEM AHMAD", "11658": "NUR AMNI AISHAH BINTI ZUKEPELI @ ZULKIFLI",
+                "11659": "NUR ISMAHANI BINTI ISHAK", "11660": "NURUL ATIQAH NAJWA BINTI MOHD YUSREY", "11661": "RAJA MOHAMAD AFIQ BIN RAJA REFIZI",
+                "11662": "ROAS NOAH ZACHERY", "11663": "ALIUDDIN HAZIM BIN MOHD ZAINI", "11664": "NUR HANA NADIAH BINTI ISHAK",
+                "11665": "NURUL AISHAH ASHIRAH BINTI ISMAIL", "11666": "MUHAMMAD SHOLEHIN BIN ZULKIFLI", "11667": "AZRUL HIZAME BIN ADZAHAR",
+                "11668": "MUHAMMAD ADAM BIN MOHD ZAIDI", "11669": "MUHAMMAD SYAZRIL BIN HASBULLAH", "11682": "NUR AMANINA AISYAH BINTI RIDZUAN",
+                "11683": "MUHAMMAD AIDIL IRFAN BIN AHMAD KAMIL", "11684": "KHALAF AHMAD AL-MUZZAMMIL BIN KHAIRUL NIZAM", "11685": "SASVENE A/P VATTUMALAI",
+                "11686": "LOKMAN HAKIM BIN ASBANNI", "11687": "MUHAMMAD MUIZZUDDIN BIN MOHAMAD ASRI", "11688": "MUHAMMAD HAZEEM FAISAL BIN ZAIMI HUSNI",
+                "11689": "AREFFUDDEN AZREEN BIN ABDULLAH", "11690": "AHMAD ZULHILMI HUSNY BIN MOHD ZAKI", "11691": "MUHAMMAD HAZIQ BIN NOR ARWAWI",
+                "11692": "AEMAN ALIF BIN AZLAN", "11693": "MUHAMMAD FAIZ BIN GAZALI", "11694": "NURUL FARA SAHIRA BINTI ZULKARANAIN",
+                "11695": "NUR ATIKAH BINTI ABD LATIFF", "11696": "NILASHINI A/P M L SUPPARAMANIYAN", "11697": "MOHAMAD AMYRUL AFIEQ BIN AZMI",
+                "11698": "MUHAMMAD ZULHILMI BIN SAHARUDIN", "11610": "AHMAD JAHARUDIN BIN SHAMSUDDIN SHUKOR", "11611": "MUHAMMAD DANIEL BIN ZULKAPALI 'AMI'",
+                "11612": "ABID AHMAD HAFIDZAN BIN MOHD NASIR", "11613": "MUHAMMAD LUQMAN HAKIM BIN HAFIZAL RAZAK", "11614": "CHAN BOON YEAH",
+                "11615": "NUR JAZZRENE FATISHAH BINTI AZMI", "11616": "MOHAMAD DANISH HAIKAL BIN MOHAMAD SAYUTI", "11617": "MUHAMMAD AIDIL ISKANDAR BIN MOHD ARIF JULIUS",
+                "11618": "AINUR FARISHA HUSNA BINTI ABDUL HAKIM", "11619": "FAIZA IZZ'AAN FATHURRAHMAN BIN MOHAMAD FAUZI", "11620": "MUHAMMAD NAFIZ NAJMI BIN AHMAD AZHAR",
+                "11621": "SYAFIQ BIN ALI MUNAWAR", "11640": "NORDAMIA UZMA BINTI AZMAN", "11641": "OOI SUE ANN",
+                "11642": "SITI AINA NABIHAH BINTI NORAZLAN", "11643": "MUHAMMAD ADAM MUQHRIS BIN MOHD SHARIZAL", "11644": "MUHAMMAD ADAM BIN SABERI",
+                "11645": "MUNISSHREE A/P SEHGAR", "11646": "WAN MUHAMMAD HAZIQ BIN WAN MUHAMMED SODIQIN", "11647": "ALIF SYAHMI BIN OTHMAN",
+                "11648": "WONG YUEAN YI", "11649": "AATHIVARMAN A/L LOGANATHAN", "11650": "SHARIFAH NUR ALEEYA BATRISYIA BINTI SYED FAIZAL",
+                "11651": "SITI ZULAIKA BINTI AHMAD NIZAM", "11670": "MUHAMMAD FARZAT KAMALI BIN SAIFUL BAHRI", "11671": "MUHAMMAD UMAR BIN ZULKARNAIN",
+                "11672": "NUR SYUHADAH BINTI MOHD RAZALI", "11673": "NOR FARAHANI BINTI AHMAD PUAD", "11674": "MUHAMMAD ANIQ IRFAN BIN MOHD ASMAZI",
+                "11675": "MUHAMMAD ASZRUL ASRAF BIN RAMAN YUSUF", "11676": "SAAHTHANAAH NARESH", "11677": "NUR FASEHA BINTI AXZAMAN",
+                "11678": "NUR IZATUL IZLIANA BINTI SWEELAN", "11679": "NUR AQILAH BINTI YUSZAILEE", "11680": "YOSHINIIARASII A/P KAWTHAMAN @ ARASU",
+                "11681": "MUHAMMAD FAKHRUL ISLAM BIN MOHD ZAIRI", "11699": "AHMAD IDHAM BIN MOHD ZAIDI", "11700": "MUHAMMAD IKMAL WAFIY BIN SHARILL IZMI",
+                "11701": "AHMAD ILHAM BIN MUHAMAD SHAMSUDIN", "11702": "JAYALETCHUMY A/P DAVID", "11703": "NUR FADILAH ADHA BINTI MOHD FAUZI",
+                "11704": "FARAH NADIA BINTI JAFRY", "11705": "AHMAD AMIRUL DANIAL BIN AHMAD SAFANIZAM", "11706": "NUR ALIAA MAISARAH BINTI ABDULLAH",
+                "11707": "NURUL FAZIRA ALIYA FAIZUL AZLI BINTI ABDUL QUDDUS", "11708": "NUR AZWAR ZAQIRAH BINTI MUHAMAD ZABIDI", "11709": "AMMAR MUAZ BIN MUHAMMAD FAREED",
+                "11710": "MAT ZUL HAIRIE BIN MAT ZAID", "11711": "NURFAZIRA BINTI SAMSURI"
+            };
+
+            // --- MAP INITIALIZATION ---
+            var map = L.map('map', { zoomControl: true }).setView([2.1033, 102.5221], 18);
+            map.attributionControl.setPrefix('&copy; SAAAHTHANAAH NARESH');
+
+            L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                maxZoom: 21, subdomains:['mt0','mt1','mt2','mt3']
+            }).addTo(map);
+
+            function style_LOT(feature) {
+                return { color: '#00d4ff', weight: 1.5, fillColor: '#007bff', fillOpacity: 0.35 };
+            }
+
+            var lastClickedLayer;
+
+            function updateSidebarInfo(feature) {
+                const lotNum = feature.properties['LOT'].toString();
+                document.getElementById('display-owner').innerText = ownerDatabase[lotNum] || "Tiada Maklumat";
+                document.getElementById('display-lot').innerText = 'Lot ' + lotNum;
+                document.getElementById('display-area').innerText = (feature.properties['AREA'] || '0.00') + ' m²';
+                document.getElementById('downloadBtn').style.display = 'flex';
+            }
+
+            function onEachFeature(feature, layer) {
+                layer.bindTooltip(feature.properties.LOT.toString(), { permanent: true, direction: "center", className: "lot-label" });
+                layer.on({
+                    mouseover: function(e) { if (e.target !== lastClickedLayer) e.target.setStyle({ color: '#fff', fillOpacity: 0.5 }); },
+                    mouseout: function(e) { if (e.target !== lastClickedLayer) layer_LOTFINAL_0.resetStyle(e.target); },
+                    click: function(e) {
+                        if (lastClickedLayer) layer_LOTFINAL_0.resetStyle(lastClickedLayer);
+                        layer.setStyle({ color: '#fff', weight: 3, fillColor: '#00f2ff', fillOpacity: 0.6 });
+                        lastClickedLayer = layer;
+                        updateSidebarInfo(feature);
+                        map.fitBounds(e.target.getBounds(), { padding: [80, 80] });
+                    }
+                });
+            }
+
+            var layer_LOTFINAL_0 = L.geoJson(json_LOTFINAL_0, { style: style_LOT, onEachFeature: onEachFeature }).addTo(map);
+
+            function searchLot() {
+                var val = document.getElementById('lotSearch').value;
+                var found = false;
+                layer_LOTFINAL_0.eachLayer(function(l) { if (l.feature.properties.LOT == val) { l.fire('click'); found = true; } });
+                if(!found) alert("No. Lot tidak dijumpai!");
+            }
+
+            function resetMap() {
+                if (lastClickedLayer) layer_LOTFINAL_0.resetStyle(lastClickedLayer);
+                lastClickedLayer = null;
+                map.setView([2.1033, 102.5221], 18);
+                document.getElementById('display-owner').innerText = 'Sila Pilih Lot';
+                document.getElementById('display-lot').innerText = '-';
+                document.getElementById('display-area').innerText = '0.00 m²';
+                document.getElementById('downloadBtn').style.display = 'none';
+            }
+
+            function downloadLotInfo() {
+                const lot = document.getElementById('display-lot').innerText;
+                const owner = document.getElementById('display-owner').innerText;
+                const area = document.getElementById('display-area').innerText;
+                const content = `DATA LOT - SAAHTHS MAP\n----------------------\nLOT: ${lot}\nPEMILIK: ${owner}\nLUAS: ${area}\nTarikh: ${new Date().toLocaleString()}`;
+                const blob = new Blob([content], { type: "text/plain" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `${lot}_info.txt`;
+                link.click();
+            }
+        </script>
+    </body>
+</html>
